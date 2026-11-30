@@ -21,7 +21,6 @@ The repository root is one plugin. There is one copy of the skill.
 - `.claude-plugin/marketplace.json`: Claude Code marketplace listing (source `./`).
 - `.codex-plugin/plugin.json`: OpenAI (ChatGPT and Codex) plugin manifest and listing text.
 - `.agents/plugins/marketplace.json`: repo-local Codex plugin marketplace entry.
-- `.agents/skills/openplantbook`: repo-scoped Codex skill pointer (symlink) to `skills/openplantbook`.
 - `assets/`: plugin icon and logo used by the manifests and README. Keep them PNG, and never name image files in backticks or code blocks in docs (Anthropic holds such plugins for review).
 - `tools/check.py`: validates the skill, manifests, and package hygiene.
 - `tools/package.py`: builds upload ZIPs in `dist/` (not committed).
@@ -55,7 +54,7 @@ The repository root is one plugin. There is one copy of the skill.
 5. Use paths relative to the skill folder inside `SKILL.md`. Do not use tool-specific placeholders such as `{baseDir}`.
 6. When adding or renaming a skill, update [README.md](README.md) and the manifests, and run `python3 tools/check.py`.
 7. Never commit credentials, local env files, generated logs, private dossiers, or session transcripts.
-8. Do not add a second copy of the skill. Do not add symlinks other than `.agents/skills/openplantbook`; marketplace validators reject them.
+8. Do not add a second copy of the skill. Do not add any symlink: Anthropic's directory refuses a plugin that contains one (finding "Plugin couldn't be read completely"). `tools/check.py` fails on symlinks.
 9. Keep the version equal in `skills/openplantbook/SKILL.md`, `.claude-plugin/plugin.json`, and `.codex-plugin/plugin.json`.
 10. Keep web adapters thin. Codex web and Claude web files should point to the canonical skill instead of duplicating Open Plantbook workflow logic.
 11. Before any ClawHub/OpenClaw Hub publish or republish, run the security review gate in `references/publish-notes.md`; do not publish while unresolved secret/path findings remain.

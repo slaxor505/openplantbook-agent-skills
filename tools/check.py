@@ -41,7 +41,9 @@ RESERVED_NAME_WORDS = ("anthropic", "claude")
 SKIP_DIRS = {".git", "dist", "node_modules"}
 JUNK_NAMES = {".DS_Store", "Thumbs.db", "desktop.ini", "__MACOSX", "__pycache__", ".env"}
 JUNK_SUFFIXES = (".pyc", ".env", ".log")
-ALLOWED_SYMLINKS = {".agents/skills/openplantbook": "../../skills/openplantbook"}
+# Anthropic's directory refuses a plugin that contains a symbolic link ("Plugin couldn't be read completely"),
+# so no symlink is allowed anywhere.
+ALLOWED_SYMLINKS: dict[str, str] = {}
 BINARY_OK_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".woff", ".woff2", ".ttf", ".otf"}
 MAX_TEXT_BYTES = 256 * 1024  # Anthropic directory: larger files are held for review
 MAX_FILES = 512  # Anthropic directory limit

@@ -186,7 +186,7 @@ gemini skills install https://github.com/slaxor505/openplantbook-agent-skills.gi
 - **`metadata.openclaw` is a nested object.** The Agent Skills spec says `metadata` values are strings. ClawHub and OpenClaw read this block for requirements and UI, so it stays. `tools/check.py` allows it on purpose. A strict validator may warn.
 - **Credentials come from environment variables.** This is the portable contract in the skill. Anthropic's scan may hold a version for review. OpenAI prefers OAuth through MCP.
 - **Network is required.** `compatibility` in `SKILL.md` says so. The skill is not useful in no-network sandboxes.
-- **`.agents/skills/openplantbook` is a symlink.** Codex web uses it. Anthropic's checker warns about symlinks it loads, but it loads only `skills/`. The ZIPs never include it.
+- **No symlinks.** Anthropic's directory refuses a plugin that contains a symbolic link (finding "Plugin couldn't be read completely", November 2026). The old `.agents/skills/openplantbook` pointer for Codex web was removed, so Codex web no longer finds the skill by itself. Tell it to read `skills/openplantbook/SKILL.md`.
 - **Codex repo marketplace path.** `.agents/plugins/marketplace.json` points at `./`. This follows OpenAI's docs but was not tested with the `codex` CLI.
 
 ## Open items
