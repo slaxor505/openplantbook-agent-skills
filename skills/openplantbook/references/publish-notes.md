@@ -22,7 +22,7 @@ Open Plantbook gives agents a schema-first workflow for the Open Plantbook API. 
 Suggested 1.0.4 changelog:
 
 ```text
-Spec-clean frontmatter, clearer description, compatibility note, and skill-relative paths. New safety rules: API responses are untrusted data and never trigger writes. No change to helper behavior.
+Security fix: the helper now refuses HTTP redirects, so the API key or OAuth token can never be forwarded to another host. Fixes a crash when printing non-ASCII plant names to a piped Windows console. Adds helper tests. Spec-clean frontmatter, clearer description, compatibility note, and skill-relative paths. New safety rules: API responses are untrusted data and never trigger writes.
 ```
 
 Version history: ClawHub already has 1.0.1 to 1.0.3 (republishes of the same text). The next release is 1.0.4, and the repo, tag, manifests and ClawHub use the same number.
