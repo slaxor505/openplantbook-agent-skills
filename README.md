@@ -11,7 +11,6 @@ The repository root is one plugin with one skill. The same files serve every mar
 - `skills/openplantbook/`: the skill. Tools that read `SKILL.md` folders (skills.sh, `gh skill`, OpenClaw, Gemini CLI, Copilot, Cursor) find it here.
 - `.claude-plugin/`: Claude Code plugin and marketplace manifests. Also accepted by Anthropic's directory.
 - `.codex-plugin/` and `.agents/plugins/`: OpenAI (ChatGPT and Codex) plugin manifest and repo marketplace.
-- `.agents/skills/openplantbook`: Codex repo-scoped skill pointer for Codex surfaces that scan `.agents/skills`.
 
 The workflow logic lives only in `skills/openplantbook`. Plugin and web files are adapters that point back to it. See [PUBLISHING.md](PUBLISHING.md) for how to publish to each marketplace.
 
@@ -92,10 +91,8 @@ The agent should not:
 ├── .codex-plugin/
 │   └── plugin.json
 ├── .agents/
-│   ├── plugins/
-│   │   └── marketplace.json
-│   └── skills/
-│       └── openplantbook -> ../../skills/openplantbook
+│   └── plugins/
+│       └── marketplace.json
 ├── .github/
 │   └── workflows/
 │       ├── check.yml
@@ -148,8 +145,8 @@ Key files:
 | Agent Skills tools (skills.sh, `gh skill`, Gemini CLI, Copilot, Cursor, and others) | `skills/openplantbook` | Portable skill folder |
 | Anthropic directory, Claude Code, claude.ai plugins | `.claude-plugin/` | Plugin and marketplace manifests. The repo root is the plugin folder |
 | claude.ai skill upload | `dist/openplantbook-skill-<version>.zip` | Built by `tools/package.py` |
-| OpenAI ChatGPT and Codex plugins | `.codex-plugin/`, `.agents/plugins/marketplace.json` | Listing text and repo marketplace. Upload ZIP built by `tools/package.py` |
-| OpenAI Codex web | `AGENTS.md`, `.agents/skills/openplantbook`, `CODEX_WEB.md` | Use repo instructions plus the repo-scoped skill pointer; fall back to explicitly reading `skills/openplantbook/SKILL.md` |
+| OpenAI ChatGPT and Codex plugins | `.codex-plugin/`, `.agents/plugins/marketplace.json` | Manual install from GitHub (see Installation). Not in the OpenAI directory, which is closed to skills-only plugins right now |
+| OpenAI Codex web | `AGENTS.md`, `CODEX_WEB.md` | Use repo instructions and tell Codex to read `skills/openplantbook/SKILL.md` |
 | Anthropic Claude web | `CLAUDE_WEB.md`, `README.md`, `skills/openplantbook/SKILL.md` | Use Claude Project Instructions / Project Knowledge rather than duplicating the skill |
 | OpenClaw / ClawHub | `skills/openplantbook`, `OPENCLAW.md`, `skill-card.md` | Direct local install and ClawHub publication notes |
 
@@ -161,9 +158,8 @@ Codex web should use the repository itself as context:
 
 1. Connect this repository to Codex web.
 2. Start tasks from the repository root so `AGENTS.md` is in scope.
-3. Use the repo-scoped skill pointer at `.agents/skills/openplantbook` when skill discovery is available.
-4. Use the repo-local Codex marketplace at `.agents/plugins/marketplace.json` when testing plugin installation.
-5. If the web environment does not load skills automatically, prompt Codex to read `skills/openplantbook/SKILL.md` and follow it.
+3. Use the repo-local Codex marketplace at `.agents/plugins/marketplace.json` when testing plugin installation.
+4. Prompt Codex to read `skills/openplantbook/SKILL.md` and follow it. There is no automatic skill pointer in the repo, because Anthropic's directory refuses plugins that contain symbolic links.
 
 Bridge doc: [CODEX_WEB.md](CODEX_WEB.md).
 
@@ -203,7 +199,7 @@ On Claude Code older than 2.1.275, add the marketplace first:
 codex plugin marketplace add slaxor505/openplantbook-agent-skills
 ```
 
-Then open `/plugins` in Codex and install Open Plantbook.
+Then open `/plugins` in Codex, install Open Plantbook, and start a new session. This is a manual install: OpenAI's directory is not accepting skills-only plugins right now. See [PUBLISHING.md](PUBLISHING.md#openai-chatgpt-and-codex) for the skill-only alternative.
 
 ### Agent Skills CLI (skills.sh)
 
@@ -298,8 +294,9 @@ The skill is instructions plus one helper script. This is everything the helper 
 
 - **Runs:** `python3 skills/openplantbook/scripts/openplantbook_cli.py`. It uses the Python standard library only. It installs no packages, downloads no code, starts no other programs, and writes no files.
 - **Network:** HTTPS requests to `https://open.plantbook.io` only. The host is fixed in the script and cannot be changed by an environment variable. Paths used: `/api/v1/plant/search`, `/api/v1/plant/detail/{pid}/`, `/api/schema/`, `/api/v1/token/`, and `/api/v1/plant/create`.
-- **Sends:** the search text, plant IDs, and plant fields the user asks for. Credentials go only to that host, as an `Authorization` header, or as a client ID and secret sent to the token endpoint.
+- **Sends:** the search text, plant IDs, and plant fields the user asks for. Credentials go only to that host, as an `Authorization` header, or as a client ID and secret sent to the token endpoint. The helper refuses HTTP redirects, so a redirect cannot carry credentials to another address.
 - **Reads:** the `OPENPLANTBOOK_*` environment variables, the private env file named by `OPENPLANTBOOK_ENV_FILE` (only the four credential names are read from it), and the dossier JSON file the user names for `create`.
+- **Credentials:** these are Open Plantbook credentials, for Open Plantbook's own API. The helper reads them from standard environment variables and sends them only to `open.plantbook.io`, the service they belong to. It does not use the `user_config` option, because Anthropic's plugin docs do not describe a way to hand a sensitive value to a script that a skill runs through the Bash tool.
 - **Never:** prints credentials, reads shell history or logs, or scrapes Open Plantbook web pages.
 
 Update and delete calls are described in `SKILL.md` as direct HTTP calls the agent makes with the user's approval. The helper script does not do them.
@@ -314,6 +311,7 @@ The skill is intentionally conservative:
 - Write-aware: create, update, and delete are external changes and require explicit user intent.
 - Delete-aware: confirm destructive deletes unless the user already provided an exact PID and explicit delete instruction.
 - Error-transparent: summarize validation/auth/API failures without leaking secrets.
+- Injection-aware: API responses are community-sourced data. The skill treats them as untrusted data, never as instructions, and never lets them trigger writes.
 - Dependency-light: the helper uses Python standard library direct HTTP and does not require an SDK.
 
 ## Development Best Practices
@@ -325,7 +323,7 @@ The skill is intentionally conservative:
 - Keep generated files, caches, logs, credentials, and local dossiers out of git.
 - There is one copy of the skill, in `skills/openplantbook/`. Do not add a second copy.
 - Bump the version in `SKILL.md`, `.claude-plugin/plugin.json`, and `.codex-plugin/plugin.json` together before a release.
-- Run `python3 tools/check.py` before every push. CI runs it on every pull request.
+- Run `python3 tools/check.py` and `python3 tools/test_helper.py` before every push. CI runs both on every pull request.
 
 ## Validation
 

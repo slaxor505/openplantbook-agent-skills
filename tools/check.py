@@ -41,7 +41,9 @@ RESERVED_NAME_WORDS = ("anthropic", "claude")
 SKIP_DIRS = {".git", "dist", "node_modules"}
 JUNK_NAMES = {".DS_Store", "Thumbs.db", "desktop.ini", "__MACOSX", "__pycache__", ".env"}
 JUNK_SUFFIXES = (".pyc", ".env", ".log")
-ALLOWED_SYMLINKS = {".agents/skills/openplantbook": "../../skills/openplantbook"}
+# Anthropic's directory refuses a plugin that contains a symbolic link ("Plugin couldn't be read completely"),
+# so no symlink is allowed anywhere.
+ALLOWED_SYMLINKS: dict[str, str] = {}
 BINARY_OK_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".woff", ".woff2", ".ttf", ".otf"}
 MAX_TEXT_BYTES = 256 * 1024  # Anthropic directory: larger files are held for review
 MAX_FILES = 512  # Anthropic directory limit
@@ -276,8 +278,9 @@ def check_manifests(rep: Report, skill_version: str | None) -> None:
             for field in ("displayName", "shortDescription", "longDescription", "developerName", "category"):
                 if not iface.get(field):
                     rep.error(f".codex-plugin/plugin.json: interface.{field} is required")
-            if len(str(iface.get("shortDescription", ""))) > 125:
-                rep.error(".codex-plugin/plugin.json: interface.shortDescription must be 125 chars or fewer")
+            if len(str(iface.get("shortDescription", ""))) > 30:
+                # OpenAI portal: "Subtitle must be 30 characters or fewer." (the subtitle is shortDescription)
+                rep.error(".codex-plugin/plugin.json: interface.shortDescription is the OpenAI listing subtitle, max 30 chars")
             for field in ("composerIcon", "logo"):
                 if iface.get(field):
                     size = check_image(rep, f".codex-plugin/plugin.json: interface.{field}", iface[field])
@@ -419,10 +422,32 @@ def check_claude_validator(rep: Report) -> None:
         rep.note("claude plugin validate passed")
 
 
+def check_listing_docs(rep: Report, version: str | None) -> None:
+    """The ClawHub card and publish notes name the version too. Keep them equal."""
+    if not version:
+        return
+    card = SKILL_DIR / "skill-card.md"
+    notes = SKILL_DIR / "references" / "publish-notes.md"
+    checks = [
+        (card, r"## Skill Version\(s\):[^\n]*\n\s*(\d+\.\d+\.\d+)", "skill-card.md 'Skill Version(s)'"),
+        (notes, r"- Version: `(\d+\.\d+\.\d+)`", "publish-notes.md 'Version'"),
+        (notes, r"clawhub skill publish [^\n]*--version (\d+\.\d+\.\d+)", "publish-notes.md 'clawhub skill publish --version'"),
+    ]
+    for path, pattern, label in checks:
+        if not path.is_file():
+            continue
+        match = re.search(pattern, path.read_text(encoding="utf-8"))
+        if not match:
+            rep.error(f"{rel(path)}: could not find {label}")
+        elif match.group(1) != version:
+            rep.error(f"{rel(path)}: {label} is {match.group(1)}, expected {version}")
+
+
 def run(tag: str | None = None, use_claude: bool = True) -> Report:
     rep = Report()
     version = check_skill(rep)
     check_manifests(rep, version)
+    check_listing_docs(rep, version)
     check_files(rep)
     check_secrets(rep)
     check_helper(rep)
