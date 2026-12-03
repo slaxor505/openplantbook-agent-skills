@@ -77,7 +77,7 @@ Limits:
 
 ### OpenAI (ChatGPT and Codex)
 
-**Status: available via manual install.** OpenAI's directory is not accepting skills-only plugins right now. The portal said, in November 2026: "We are not accepting more skills-only submissions at this time." So the plugin is not listed in the OpenAI directory. Users install it themselves from GitHub. There is nothing to submit and no review.
+**Status: manual install only. Decision (December 2026): the plugin will not be published in the OpenAI plugin directory.** OpenAI's directory was not accepting skills-only plugins. The portal said, in November 2026: "We are not accepting more skills-only submissions at this time." So the plugin is not listed in the OpenAI directory. Users install it themselves from GitHub. There is nothing to submit and no review.
 
 #### Manual install
 
@@ -103,9 +103,9 @@ Notes:
 - The commands come from OpenAI's and the tools' docs. They were not run here, because the `codex` CLI is not installed. The repo marketplace points at `./` (see [Known trade-offs](#known-trade-offs)).
 - The helper script needs Python 3, network access to `open.plantbook.io`, and credentials in environment variables (see the README). It works best in Codex. In ChatGPT chat the sandbox may not allow network access.
 
-#### Directory submission (parked)
+#### Directory submission (not planned)
 
-Revisit when OpenAI reopens skills-only plugins, or if a remote MCP server for Open Plantbook is built. OpenAI says an MCP server cannot be added to a skills-only plugin later, so it must be in the first ZIP. The steps are kept for then:
+Kept for reference only. Reconsider only if a remote MCP server for Open Plantbook is built. OpenAI says an MCP server cannot be added to a skills-only plugin later, so it must be in the first ZIP. The steps are kept for then:
 
 1. Verify your developer identity in OpenAI organization settings. You need Apps Management write access.
 2. Run `python3 tools/package.py`.
