@@ -30,7 +30,7 @@ How to publish the `openplantbook` skill to each marketplace. Rules were checked
 
 | Marketplace | What you submit | Review |
 |-------------|-----------------|--------|
-| [Anthropic directory](#anthropic-directory-claudeai-cowork-claude-code) | GitHub repo (this repo root) | Automated scan + human review |
+| [Anthropic directory](#anthropic-directory-claudeai-cowork-claude-code) | Nothing. **Not published.** Claude users install manually from the [own marketplace](#own-claude-code-marketplace). | None |
 | [Own Claude Code marketplace](#own-claude-code-marketplace) | Nothing. Already works. | None |
 | [claude.ai personal upload](#claudeai-personal-upload) | Skill ZIP | None |
 | [OpenAI (ChatGPT and Codex)](#openai-chatgpt-and-codex) | Nothing. **Manual install** from GitHub. The directory is closed to skills-only plugins. | None |
@@ -40,6 +40,12 @@ How to publish the `openplantbook` skill to each marketplace. Rules were checked
 | [Gemini CLI, Copilot, Cursor and others](#gemini-cli-copilot-cursor-and-others) | Nothing. Installed from GitHub. | None |
 
 ### Anthropic directory (claude.ai, Cowork, Claude Code)
+
+**Status: manual install only. Decision (December 2026): the plugin will not be published in the Anthropic plugin directory.** Claude Code users install it from this repo's own marketplace (next section).
+
+Why: the directory's checks in November 2026 refused it. For organizations that are not Verified, the directory accepts only Markdown, text, JSON, YAML and image files, so the Python helper is refused. It also blocks reading the API key from environment variables, the `metadata.openclaw` frontmatter that ClawHub needs, and the `.agents/skills/openplantbook` symlink that Codex uses. Fixing these would break the skill or the other marketplaces. A Verified organization request was sent; if it is granted, this can be reconsidered.
+
+The submission steps are kept for reference only:
 
 1. You need a paid claude.ai plan (Pro, Max, Team or Enterprise). The GitHub repo must be public.
 2. Open <https://claude.ai/directory/manage> → **Submit new** → **Plugin bundle**.
@@ -186,7 +192,7 @@ gemini skills install https://github.com/slaxor505/openplantbook-agent-skills.gi
 - **`metadata.openclaw` is a nested object.** The Agent Skills spec says `metadata` values are strings. ClawHub and OpenClaw read this block for requirements and UI, so it stays. `tools/check.py` allows it on purpose. A strict validator may warn.
 - **Credentials come from environment variables.** This is the portable contract in the skill. Anthropic's scan may hold a version for review. OpenAI prefers OAuth through MCP.
 - **Network is required.** `compatibility` in `SKILL.md` says so. The skill is not useful in no-network sandboxes.
-- **No symlinks.** Anthropic's directory refuses a plugin that contains a symbolic link (finding "Plugin couldn't be read completely", November 2026). The old `.agents/skills/openplantbook` pointer for Codex web was removed, so Codex web no longer finds the skill by itself. Tell it to read `skills/openplantbook/SKILL.md`.
+- **`.agents/skills/openplantbook` is a symlink.** Codex uses it to discover the skill. Anthropic's plugin directory refuses plugins that contain a symlink; that is accepted because the plugin is not published there. The ZIPs never include it.
 - **Codex repo marketplace path.** `.agents/plugins/marketplace.json` points at `./`. This follows OpenAI's docs but was not tested with the `codex` CLI.
 
 ## Open items

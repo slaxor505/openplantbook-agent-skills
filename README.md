@@ -11,6 +11,7 @@ The repository root is one plugin with one skill. The same files serve every mar
 - `skills/openplantbook/`: the skill. Tools that read `SKILL.md` folders (skills.sh, `gh skill`, OpenClaw, Gemini CLI, Copilot, Cursor) find it here.
 - `.claude-plugin/`: Claude Code plugin and marketplace manifests. Also accepted by Anthropic's directory.
 - `.codex-plugin/` and `.agents/plugins/`: OpenAI (ChatGPT and Codex) plugin manifest and repo marketplace.
+- `.agents/skills/openplantbook`: Codex repo-scoped skill pointer for Codex surfaces that scan `.agents/skills`.
 
 The workflow logic lives only in `skills/openplantbook`. Plugin and web files are adapters that point back to it. See [PUBLISHING.md](PUBLISHING.md) for how to publish to each marketplace.
 
@@ -91,8 +92,10 @@ The agent should not:
 ├── .codex-plugin/
 │   └── plugin.json
 ├── .agents/
-│   └── plugins/
-│       └── marketplace.json
+│   ├── plugins/
+│   │   └── marketplace.json
+│   └── skills/
+│       └── openplantbook -> ../../skills/openplantbook
 ├── .github/
 │   └── workflows/
 │       ├── check.yml
@@ -143,10 +146,10 @@ Key files:
 | Surface | Files | Notes |
 |---------|-------|-------|
 | Agent Skills tools (skills.sh, `gh skill`, Gemini CLI, Copilot, Cursor, and others) | `skills/openplantbook` | Portable skill folder |
-| Anthropic directory, Claude Code, claude.ai plugins | `.claude-plugin/` | Plugin and marketplace manifests. The repo root is the plugin folder |
+| Claude Code, claude.ai plugins | `.claude-plugin/` | Manual install from this repo's own marketplace (see Installation). Not published in the Anthropic plugin directory |
 | claude.ai skill upload | `dist/openplantbook-skill-<version>.zip` | Built by `tools/package.py` |
 | OpenAI ChatGPT and Codex plugins | `.codex-plugin/`, `.agents/plugins/marketplace.json` | Manual install from GitHub only (see Installation). Not published in the OpenAI plugin directory |
-| OpenAI Codex web | `AGENTS.md`, `CODEX_WEB.md` | Use repo instructions and tell Codex to read `skills/openplantbook/SKILL.md` |
+| OpenAI Codex web | `AGENTS.md`, `.agents/skills/openplantbook`, `CODEX_WEB.md` | Use repo instructions plus the repo-scoped skill pointer; fall back to explicitly reading `skills/openplantbook/SKILL.md` |
 | Anthropic Claude web | `CLAUDE_WEB.md`, `README.md`, `skills/openplantbook/SKILL.md` | Use Claude Project Instructions / Project Knowledge rather than duplicating the skill |
 | OpenClaw / ClawHub | `skills/openplantbook`, `OPENCLAW.md`, `skill-card.md` | Direct local install and ClawHub publication notes |
 
@@ -158,8 +161,9 @@ Codex web should use the repository itself as context:
 
 1. Connect this repository to Codex web.
 2. Start tasks from the repository root so `AGENTS.md` is in scope.
-3. Use the repo-local Codex marketplace at `.agents/plugins/marketplace.json` when testing plugin installation.
-4. Prompt Codex to read `skills/openplantbook/SKILL.md` and follow it. There is no automatic skill pointer in the repo, because Anthropic's directory refuses plugins that contain symbolic links.
+3. Use the repo-scoped skill pointer at `.agents/skills/openplantbook` when skill discovery is available.
+4. Use the repo-local Codex marketplace at `.agents/plugins/marketplace.json` when testing plugin installation.
+5. If the web environment does not load skills automatically, prompt Codex to read `skills/openplantbook/SKILL.md` and follow it.
 
 Bridge doc: [CODEX_WEB.md](CODEX_WEB.md).
 
@@ -185,6 +189,8 @@ Pick the tool you use. [PUBLISHING.md](PUBLISHING.md) lists every marketplace an
 ```text
 /plugin install openplantbook --marketplace slaxor505/openplantbook-agent-skills
 ```
+
+This is a manual install from this repository's own marketplace. The plugin is not published in the Anthropic plugin directory.
 
 On Claude Code older than 2.1.275, add the marketplace first:
 
