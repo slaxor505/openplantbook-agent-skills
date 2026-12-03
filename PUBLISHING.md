@@ -16,7 +16,7 @@ How to publish the `openplantbook` skill to each marketplace. Rules were checked
    ```
 
 3. Run the ClawHub security gate in [references/publish-notes.md](skills/openplantbook/references/publish-notes.md) if you publish there.
-4. Commit, push, then tag: `git tag v1.0.4 && git push origin v1.0.4`. The release workflow checks the tag against the version and attaches both ZIPs to a GitHub release.
+4. Commit, push, then tag: `git tag v1.1.0 && git push origin v1.1.0`. The release workflow checks the tag against the version and attaches both ZIPs to a GitHub release.
 
 `tools/package.py` writes to `dist/` (not committed):
 
@@ -30,7 +30,7 @@ How to publish the `openplantbook` skill to each marketplace. Rules were checked
 
 | Marketplace | What you submit | Review |
 |-------------|-----------------|--------|
-| [Anthropic directory](#anthropic-directory-claudeai-cowork-claude-code) | GitHub repo (this repo root) | Automated scan + human review |
+| [Anthropic directory](#anthropic-directory-claudeai-cowork-claude-code) | Nothing. **Not published.** Claude users install manually from the [own marketplace](#own-claude-code-marketplace). | None |
 | [Own Claude Code marketplace](#own-claude-code-marketplace) | Nothing. Already works. | None |
 | [claude.ai personal upload](#claudeai-personal-upload) | Skill ZIP | None |
 | [OpenAI (ChatGPT and Codex)](#openai-chatgpt-and-codex) | Nothing. **Manual install** from GitHub. The directory is closed to skills-only plugins. | None |
@@ -40,6 +40,12 @@ How to publish the `openplantbook` skill to each marketplace. Rules were checked
 | [Gemini CLI, Copilot, Cursor and others](#gemini-cli-copilot-cursor-and-others) | Nothing. Installed from GitHub. | None |
 
 ### Anthropic directory (claude.ai, Cowork, Claude Code)
+
+**Status: manual install only. Decision (December 2026): the plugin will not be published in the Anthropic plugin directory.** Claude Code users install it from this repo's own marketplace (next section).
+
+Why: the directory's checks in November 2026 refused it. For organizations that are not Verified, the directory accepts only Markdown, text, JSON, YAML and image files, so the Python helper is refused. It also blocks reading the API key from environment variables, the `metadata.openclaw` frontmatter that ClawHub needs, and the `.agents/skills/openplantbook` symlink that Codex uses. Fixing these would break the skill or the other marketplaces. A Verified organization request was sent; if it is granted, this can be reconsidered.
+
+The submission steps are kept for reference only:
 
 1. You need a paid claude.ai plan (Pro, Max, Team or Enterprise). The GitHub repo must be public.
 2. Open <https://claude.ai/directory/manage> → **Submit new** → **Plugin bundle**.
@@ -77,7 +83,7 @@ Limits:
 
 ### OpenAI (ChatGPT and Codex)
 
-**Status: available via manual install.** OpenAI's directory is not accepting skills-only plugins right now. The portal said, in November 2026: "We are not accepting more skills-only submissions at this time." So the plugin is not listed in the OpenAI directory. Users install it themselves from GitHub. There is nothing to submit and no review.
+**Status: manual install only. Decision (December 2026): the plugin will not be published in the OpenAI plugin directory.** OpenAI's directory was not accepting skills-only plugins. The portal said, in November 2026: "We are not accepting more skills-only submissions at this time." So the plugin is not listed in the OpenAI directory. Users install it themselves from GitHub. There is nothing to submit and no review.
 
 #### Manual install
 
@@ -103,9 +109,9 @@ Notes:
 - The commands come from OpenAI's and the tools' docs. They were not run here, because the `codex` CLI is not installed. The repo marketplace points at `./` (see [Known trade-offs](#known-trade-offs)).
 - The helper script needs Python 3, network access to `open.plantbook.io`, and credentials in environment variables (see the README). It works best in Codex. In ChatGPT chat the sandbox may not allow network access.
 
-#### Directory submission (parked)
+#### Directory submission (not planned)
 
-Revisit when OpenAI reopens skills-only plugins, or if a remote MCP server for Open Plantbook is built. OpenAI says an MCP server cannot be added to a skills-only plugin later, so it must be in the first ZIP. The steps are kept for then:
+Kept for reference only. Reconsider only if a remote MCP server for Open Plantbook is built. OpenAI says an MCP server cannot be added to a skills-only plugin later, so it must be in the first ZIP. The steps are kept for then:
 
 1. Verify your developer identity in OpenAI organization settings. You need Apps Management write access.
 2. Run `python3 tools/package.py`.
@@ -146,7 +152,7 @@ Optional badge for the README:
 
 ```bash
 gh skill install slaxor505/openplantbook-agent-skills openplantbook
-gh skill install slaxor505/openplantbook-agent-skills openplantbook@v1.0.4   # pinned to a tag
+gh skill install slaxor505/openplantbook-agent-skills openplantbook@v1.1.0   # pinned to a tag
 ```
 
 Before the first release, run `gh skill publish` from a checkout. It validates against the Agent Skills spec and offers to turn on immutable releases and tag protection. It may flag the nested `metadata.openclaw` block (see [Known trade-offs](#known-trade-offs)).
@@ -157,7 +163,7 @@ Run the security gate in [publish-notes.md](skills/openplantbook/references/publ
 
 ```bash
 clawhub login
-clawhub skill publish ./skills/openplantbook --slug openplantbook --version 1.0.4 --changelog "<text>" --dry-run
+clawhub skill publish ./skills/openplantbook --slug openplantbook --version 1.1.0 --changelog "<text>" --dry-run
 ```
 
 Run the same command without `--dry-run` when the plan looks right. Suggested changelog text is in `publish-notes.md`.
@@ -165,7 +171,7 @@ Run the same command without `--dry-run` when the plan looks right. Suggested ch
 Or import from GitHub in the ClawHub web UI. It reads the repository, so merge to `main` first. Notes (the UI was not visible from the session, so check these on screen):
 
 - The skill folder is `skills/openplantbook`, not the repo root. Pick that folder if the UI asks for a path.
-- Check the version the UI proposes. It must be 1.0.4. The version is set in `SKILL.md`, both `plugin.json` files, the skill card and the publish notes, and `tools/check.py` keeps them equal.
+- Check the version the UI proposes. It must be 1.1.0. The version is set in `SKILL.md`, both `plugin.json` files, the skill card and the publish notes, and `tools/check.py` keeps them equal.
 - ClawHub already has 1.0.1 to 1.0.3, so those numbers cannot be used again.
 
 After publishing, installed users update with `openclaw skills update @slaxor505/openplantbook`. The listing is at <https://clawhub.ai/slaxor505/skills/openplantbook>.
@@ -186,7 +192,7 @@ gemini skills install https://github.com/slaxor505/openplantbook-agent-skills.gi
 - **`metadata.openclaw` is a nested object.** The Agent Skills spec says `metadata` values are strings. ClawHub and OpenClaw read this block for requirements and UI, so it stays. `tools/check.py` allows it on purpose. A strict validator may warn.
 - **Credentials come from environment variables.** This is the portable contract in the skill. Anthropic's scan may hold a version for review. OpenAI prefers OAuth through MCP.
 - **Network is required.** `compatibility` in `SKILL.md` says so. The skill is not useful in no-network sandboxes.
-- **No symlinks.** Anthropic's directory refuses a plugin that contains a symbolic link (finding "Plugin couldn't be read completely", November 2026). The old `.agents/skills/openplantbook` pointer for Codex web was removed, so Codex web no longer finds the skill by itself. Tell it to read `skills/openplantbook/SKILL.md`.
+- **`.agents/skills/openplantbook` is a symlink.** Codex uses it to discover the skill. Anthropic's plugin directory refuses plugins that contain a symlink; that is accepted because the plugin is not published there. The ZIPs never include it.
 - **Codex repo marketplace path.** `.agents/plugins/marketplace.json` points at `./`. This follows OpenAI's docs but was not tested with the `codex` CLI.
 
 ## Open items

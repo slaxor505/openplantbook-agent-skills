@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires Python 3 and outbound HTTPS access to open.plantbook.io. API calls need Open Plantbook credentials in environment variables. Does not work in sandboxes without network access, such as the Claude API code execution tool.
 metadata:
   author: Slava Pisarevskiy
-  version: "1.0.4"
+  version: "1.1.0"
   openclaw: {"emoji":"🌿","homepage":"https://open.plantbook.io/docs/","requires":{"anyBins":["python3","python"]},"primaryEnv":"OPENPLANTBOOK_API_KEY"}
 ---
 
@@ -41,10 +41,10 @@ For simple repeated read-only helper calls, cached knowledge is fine after check
 
 For Open Plantbook plant data and plant operations, use only API-backed paths:
 
-- `scripts/openplantbook_cli.py search ...`
-- `scripts/openplantbook_cli.py detail ...`
-- `scripts/openplantbook_cli.py create --from-dossier ...`
-- direct HTTP calls matching the live OpenAPI schema
+- `scripts/openplantbook_cli.py` with `search`, `list`, `detail`, `create`, `update`, `delete` or `schema`
+- direct HTTP calls matching the live OpenAPI schema, only for endpoints the helper does not cover (such as sensor upload)
+
+Prefer the helper for every plant operation. Hand-built requests put the token in process arguments, shell history and logs, and skip the helper's schema validation.
 
 Do not use public Browse DB pages, web fetch, browser automation, HTML scraping, or search-engine snippets as a fallback for Open Plantbook plant data. If the helper cannot authenticate or an API call fails, stop and report the API/configuration error.
 
@@ -74,8 +74,8 @@ Keep environment variable names stable. Store OAuth bundles in `OPENPLANTBOOK_OA
 
 Supported helper credential sources, in order:
 
-1. Process environment variables.
-2. Explicit private env file via `OPENPLANTBOOK_ENV_FILE=/path/to/openplantbook.env`.
+1. Process environment variables. This is the preferred source.
+2. Explicit private env file via `OPENPLANTBOOK_ENV_FILE=/path/to/openplantbook.env`. The helper accepts it only if it is a regular file owned by the current user and not readable or writable by other users (`chmod 600`). Otherwise it stops with an error. This keeps the variable from pointing the helper at someone else's file or at a world-readable copy of the secrets. Only the four `OPENPLANTBOOK_*` credential names are read from it.
 
 Agent-specific adapters may map their own secret stores to these environment variables. Keep platform-specific secret paths and config formats in adapter documentation, not in this canonical skill.
 
@@ -84,6 +84,15 @@ The private env file should contain plain `KEY=value` lines. The helper parses t
 ```text
 OPENPLANTBOOK_OAUTH_CREDENTIALS={"client_id":"...","client_secret":"..."}
 ```
+
+## Call budget
+
+The API enforces a daily per-account quota. A burst of about 110 calls in a few minutes has locked an account for about 15 hours, including other clients that use the same credentials, such as Home Assistant.
+
+- Never call the helper in a loop, one plant at a time. Use one `detail` run with several PIDs, and `list` for all of the user's plants.
+- Each helper run allows at most 20 API calls by default (`--max-calls`), the OAuth token request included, and waits 2 seconds between calls (`--delay`).
+- Before a job needs more than about 20 calls, tell the user how many and ask first.
+- When a run stops on `429`, `401`/`403`, a server error or a network error, it still prints what it fetched, plus `stopped.skipped` and `stopped.retry_after`. Report the wait time and stop. Do not retry before it has passed.
 
 ## Plant operations
 
@@ -105,7 +114,7 @@ Security in schema: OAuth `read`, cookie auth, or token auth.
 
 Query parameters:
 
-- `alias`: search text, minimum 3 characters unless `userplant=true` is used to list user plants.
+- `alias`: search text, minimum 3 characters unless `userplant=true` is used to list user plants. It is a substring filter even with `userplant=true`: a placeholder such as `"x"` silently returns only names containing "x". To list all user plants, use the helper's `list` command (it sends an empty `alias`).
 - `userplant`: optional scope selector. `true` searches user plants only, `false` searches public plants only, omitted searches both with de-duplication where user plants supersede public matches.
 - `limit`, `offset`: pagination.
 
@@ -113,6 +122,7 @@ Preferred helper path:
 
 ```bash
 python3 scripts/openplantbook_cli.py search "abelia"
+python3 scripts/openplantbook_cli.py list
 ```
 
 If constructing HTTP directly, encode UTF-8 safely and preserve pagination fields. The result may match common names without telling you which field matched, so mention potential ambiguity when names look surprising.
@@ -212,6 +222,15 @@ Behavior:
 
 Use schema max lengths and nullable flags exactly as for create. Shorten long care text before sending, or omit optional fields that cannot be safely shortened.
 
+Use the helper. Write a JSON object with `pid` and only the fields to change, run it with `--dry-run`, and show the user the payload before sending:
+
+```bash
+python3 scripts/openplantbook_cli.py update --from-json changes.json --dry-run
+python3 scripts/openplantbook_cli.py update --from-json changes.json
+```
+
+The helper validates against `PatchedPlantUpdateRequest`, drops fields the schema does not accept, never sends read-only fields, and truncates overlong text unless `--no-truncate` is given.
+
 Confirm before updating unless the user explicitly gave the target PID and fields or explicitly asked to update from a named dossier/file.
 
 Report results without secrets:
@@ -240,6 +259,13 @@ Behavior:
 - Deletes a plant from the caller profile only.
 - Public plants cannot be removed.
 - Known schema/docs issue: omitted `pid` may return `404` rather than `400` because the missing value is used as the lookup key.
+
+Use the helper:
+
+```bash
+python3 scripts/openplantbook_cli.py delete --pid "exact pid" --dry-run
+python3 scripts/openplantbook_cli.py delete --pid "exact pid"
+```
 
 Always confirm destructive deletes unless the user's message already includes an explicit delete instruction and an exact PID. For ambiguous names, search/detail first and ask for the exact PID.
 
@@ -284,11 +310,17 @@ This skill folder includes `scripts/openplantbook_cli.py` for quick CLI workflow
 
 ```bash
 python3 scripts/openplantbook_cli.py search "abelia"
-python3 scripts/openplantbook_cli.py detail "abelia chinensis" --lang en --include care
+python3 scripts/openplantbook_cli.py list
+python3 scripts/openplantbook_cli.py detail "abelia chinensis" "monstera deliciosa" --lang en --include care
 python3 scripts/openplantbook_cli.py create --from-dossier plant_dossiers/chlorophytum_orchidastrum.json --dry-run
+python3 scripts/openplantbook_cli.py update --from-json changes.json --dry-run
+python3 scripts/openplantbook_cli.py delete --pid "exact pid" --dry-run
+python3 scripts/openplantbook_cli.py schema --component PlantCreateRequest
 ```
 
-The helper is direct-HTTP only. It does not depend on `openplantbook-sdk`. It supports read-only `search`/`detail` plus OAuth-backed `create --from-dossier`; use schema-backed direct HTTP for update/delete and advanced integration tasks.
+Global options go before the command: `--max-calls N` (default 20) and `--delay SECONDS` (default 2).
+
+The helper is direct-HTTP only. It does not depend on `openplantbook-sdk`. Reads (`search`, `list`, `detail`, `schema`) work with an API key or OAuth. Writes (`create`, `update`, `delete`) need OAuth. Use schema-backed direct HTTP only for advanced integration tasks such as sensor upload.
 
 Do not use public Open Plantbook HTML pages, web fetch, or browser automation as fallback for helper failures.
 
