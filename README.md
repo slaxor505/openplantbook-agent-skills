@@ -299,13 +299,13 @@ python3 skills/openplantbook/scripts/openplantbook_cli.py create --from-dossier 
 The skill is instructions plus one helper script. This is everything the helper does:
 
 - **Runs:** `python3 skills/openplantbook/scripts/openplantbook_cli.py`. It uses the Python standard library only. It installs no packages, downloads no code, starts no other programs, and writes no files.
-- **Network:** HTTPS requests to `https://open.plantbook.io` only. The host is fixed in the script and cannot be changed by an environment variable. Paths used: `/api/v1/plant/search`, `/api/v1/plant/detail/{pid}/`, `/api/schema/`, `/api/v1/token/`, and `/api/v1/plant/create`.
+- **Network:** HTTPS requests to `https://open.plantbook.io` only. The host is fixed in the script and cannot be changed by an environment variable. Redirects are refused. Paths used: `/api/v1/plant/search`, `/api/v1/plant/detail/{pid}/`, `/api/schema/`, `/api/v1/token/`, `/api/v1/plant/create`, `/api/v1/plant/update` and `/api/v1/plant/delete`. Each run makes at most 20 calls by default, 2 seconds apart.
 - **Sends:** the search text, plant IDs, and plant fields the user asks for. Credentials go only to that host, as an `Authorization` header, or as a client ID and secret sent to the token endpoint. The helper refuses HTTP redirects, so a redirect cannot carry credentials to another address.
-- **Reads:** the `OPENPLANTBOOK_*` environment variables, the private env file named by `OPENPLANTBOOK_ENV_FILE` (only the four credential names are read from it), and the dossier JSON file the user names for `create`.
+- **Reads:** the `OPENPLANTBOOK_*` environment variables, the private env file named by `OPENPLANTBOOK_ENV_FILE` (only if it is owned by the user and not readable by others; only the four credential names are read from it), and the JSON file the user names for `create` or `update`.
 - **Credentials:** these are Open Plantbook credentials, for Open Plantbook's own API. The helper reads them from standard environment variables and sends them only to `open.plantbook.io`, the service they belong to. It does not use the `user_config` option, because Anthropic's plugin docs do not describe a way to hand a sensitive value to a script that a skill runs through the Bash tool.
 - **Never:** prints credentials, reads shell history or logs, or scrapes Open Plantbook web pages.
 
-Update and delete calls are described in `SKILL.md` as direct HTTP calls the agent makes with the user's approval. The helper script does not do them.
+`create`, `update` and `delete` change data in the user's Open Plantbook account. Each has `--dry-run`, and `SKILL.md` tells the agent to show the payload and get the user's approval first.
 
 ## Safety Model
 

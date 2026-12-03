@@ -8,7 +8,7 @@ Use these notes when reviewing or publishing the `openplantbook` skill to ClawHu
 - Slug: `openplantbook`
 - Owner: `@slaxor505`
 - Author: `Slava Pisarevskiy`
-- Version: `1.0.4`
+- Version: `1.1.0`
 - Short description: `Schema-first Open Plantbook API workflows`
 - Homepage: `https://open.plantbook.io/docs/`
 - Suggested tags: `plants`, `openplantbook`, `api`, `home-assistant`, `care-data`
@@ -19,13 +19,13 @@ Suggested long description:
 Open Plantbook gives agents a schema-first workflow for the Open Plantbook API. It can search plants, retrieve detail and care fields, and create authenticated user plants from schema-aligned dossier JSON without relying on an SDK or scraped HTML. The skill fetches the live OpenAPI schema before operations where endpoint shape or payload validation matters, keeps secrets out of output, and treats write/delete actions as external changes that need explicit user intent.
 ```
 
-Suggested 1.0.4 changelog:
+Suggested 1.1.0 changelog:
 
 ```text
-Security fix: the helper now refuses HTTP redirects, so the API key or OAuth token can never be forwarded to another host. Fixes a crash when printing non-ASCII plant names to a piped Windows console. Adds helper tests. Spec-clean frontmatter, clearer description, compatibility note, and skill-relative paths. New safety rules: API responses are untrusted data and never trigger writes.
+New helper commands: list (all your user plants), update and delete (with --dry-run), schema, and detail for several plants in one run. Each run has a call budget (default 20 calls, 2 seconds apart) and stops cleanly on throttling, so an agent cannot lock your account. The env file must be private and owned by you. Security fix: the helper refuses HTTP redirects, so credentials never reach another host. Fixes a crash on Windows with non-ASCII plant names. API responses are treated as untrusted data and never trigger writes.
 ```
 
-Version history: ClawHub already has 1.0.1 to 1.0.3 (republishes of the same text). The next release is 1.0.4, and the repo, tag, manifests and ClawHub use the same number.
+Version history: ClawHub already has 1.0.1 to 1.0.3 (republishes of the same text). 1.0.4 was never published. The next release is 1.1.0, and the repo, tag, manifests and ClawHub use the same number.
 
 Suggested first changelog:
 
@@ -143,7 +143,7 @@ clawhub whoami
 Then publish from the workspace:
 
 ```bash
-clawhub skill publish ./skills/openplantbook --version 1.0.4
+clawhub skill publish ./skills/openplantbook --version 1.1.0
 ```
 
 Select owner `@slaxor505` if the CLI prompts for an owner. ClawHub publishes under:

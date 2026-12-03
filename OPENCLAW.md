@@ -52,6 +52,12 @@ Point the portable helper at it with:
 OPENPLANTBOOK_ENV_FILE=~/.config/openclaw/secrets/skills/openplantbook.env
 ```
 
+The helper only reads this file if it is owned by you and not readable by other users. Set that once with:
+
+```bash
+chmod 600 ~/.config/openclaw/secrets/skills/openplantbook.env
+```
+
 The private env file should use plain `KEY=value` lines. OAuth bundle example:
 
 ```text
