@@ -1,14 +1,26 @@
-name: Release packages
+name: Release
 
-# Push a tag such as v1.0.0 to build the upload ZIPs and attach them to a GitHub release.
-# The tag must match the version in the manifests and SKILL.md.
+# Creates the GitHub release and its tag automatically.
+#
+# - Merge to main: reads the version from .claude-plugin/plugin.json. If tag v<version>
+#   does not exist yet, it runs the checks and tests, builds the ZIPs, and creates the
+#   tag and the release on the merged commit. If the tag exists, it does nothing.
+#   So a release is: bump the version (tools/check.py keeps all files equal), merge.
+# - Pushing a v* tag by hand still works: the tag must match the version.
+# - "Run workflow" in the Actions tab does the same as a merge to main.
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -16,24 +28,58 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Work out the tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open(".claude-plugin/plugin.json"))["version"])')
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$version"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF_TYPE" != "tag" ] && git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "Tag $tag already exists without a release. Push the tag again or run this workflow from the tag."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Will release $tag."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-python@v5
+        if: steps.tag.outputs.skip == 'false'
         with:
           python-version: "3.12"
 
       - name: Install PyYAML
+        if: steps.tag.outputs.skip == 'false'
         run: pip install pyyaml
 
       - name: Check skill and manifests
-        run: python3 tools/check.py --no-claude --tag "$GITHUB_REF_NAME"
+        if: steps.tag.outputs.skip == 'false'
+        run: python3 tools/check.py --no-claude --tag "${{ steps.tag.outputs.tag }}"
+
+      - name: Test the helper script
+        if: steps.tag.outputs.skip == 'false'
+        run: python3 -B tools/test_helper.py
 
       - name: Build upload packages
+        if: steps.tag.outputs.skip == 'false'
         run: python3 tools/package.py --skip-check
 
-      - name: Create GitHub release
+      - name: Create tag and GitHub release
+        if: steps.tag.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: >
-          gh release create "$GITHUB_REF_NAME"
+          gh release create "$TAG"
           dist/*.zip dist/SHA256SUMS
-          --title "$GITHUB_REF_NAME"
+          --target "$GITHUB_SHA"
+          --title "$TAG"
           --generate-notes
