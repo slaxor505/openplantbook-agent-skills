@@ -26,7 +26,7 @@ The repository root is one plugin. There is one copy of the skill.
 - `tools/check.py`: validates the skill, manifests, and package hygiene.
 - `tools/package.py`: builds upload ZIPs in `dist/` (not committed).
 - `tools/test_helper.py`: standard-library tests for the helper script (redirects, output encoding).
-- `.github/workflows/`: `check.yml` runs the checks on pull requests; `release.yml` attaches ZIPs to a release when a `v*` tag is pushed.
+- `.github/workflows/`: `check.yml` runs the checks on pull requests; `release.yml` creates the `v<version>` tag and GitHub release with the ZIPs when a new version is merged to `main` (or a `v*` tag is pushed).
 - `PUBLISHING.md`: per-marketplace publishing steps and open items.
 - `CODEX_WEB.md`: Codex web usage bridge.
 - `CLAUDE_WEB.md`: Claude web Project Instructions / Project Knowledge bridge.

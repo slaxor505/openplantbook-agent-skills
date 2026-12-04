@@ -16,7 +16,7 @@ How to publish the `openplantbook` skill to each marketplace. Rules were checked
    ```
 
 3. Run the ClawHub security gate in [references/publish-notes.md](skills/openplantbook/references/publish-notes.md) if you publish there.
-4. Commit, push, then tag: `git tag v1.1.0 && git push origin v1.1.0`. The release workflow checks the tag against the version and attaches both ZIPs to a GitHub release.
+4. Merge to `main`. The release workflow (`.github/workflows/release.yml`) sees a version with no tag yet, runs the checks and tests, builds the ZIPs, and creates the `v<version>` tag and GitHub release with both ZIPs attached. No manual tagging is needed. Pushing a `v*` tag by hand still works, and **Run workflow** in the Actions tab does the same as a merge.
 
 `tools/package.py` writes to `dist/` (not committed):
 
